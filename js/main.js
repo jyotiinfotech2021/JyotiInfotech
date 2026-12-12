@@ -67,7 +67,7 @@
   const rotator = $("#rotator");
   const words = ["Startups", "Enterprises", "Healthcare", "FinTech", "Retail", "Manufacturing"];
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduce) {
+  if (!reduce && rotator) {
     let wi = 0, ci = words[0].length, deleting = true;
     const tick = () => {
       const word = words[wi];
@@ -111,39 +111,41 @@
   );
 
   /* ---------- Work filters ---------- */
-  $$(".filter").forEach((btn) =>
+  $$("#work .filter").forEach((btn) =>
     btn.addEventListener("click", () => {
-      $$(".filter").forEach((b) => b.classList.remove("active"));
+      $$("#work .filter").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       const f = btn.dataset.filter;
       $$(".work").forEach((w) => w.classList.toggle("hide", f !== "all" && w.dataset.cat !== f));
     })
   );
 
-  /* ---------- Testimonial slider ---------- */
+  /* ---------- Testimonial slider (homepage only) ---------- */
   const slider = $("#slider");
-  const track = $(".slider__track", slider);
-  const slides = $$(".quote", track);
-  const dotsWrap = $(".slider__dots", slider);
-  let index = 0, timer;
-  slides.forEach((_, i) => {
-    const d = document.createElement("button");
-    d.setAttribute("aria-label", "Go to testimonial " + (i + 1));
-    d.addEventListener("click", () => go(i));
-    dotsWrap.appendChild(d);
-  });
-  const dots = $$("button", dotsWrap);
-  const go = (i) => {
-    index = (i + slides.length) % slides.length;
-    track.style.transform = `translateX(-${index * 100}%)`;
-    dots.forEach((d, n) => d.classList.toggle("active", n === index));
-    restart();
-  };
-  const restart = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => go(index + 1), 6000); };
-  $$(".slider__btn", slider).forEach((b) => b.addEventListener("click", () => go(index + +b.dataset.dir)));
-  slider.addEventListener("mouseenter", () => clearInterval(timer));
-  slider.addEventListener("mouseleave", restart);
-  go(0);
+  if (slider) {
+    const track = $(".slider__track", slider);
+    const slides = $$(".quote", track);
+    const dotsWrap = $(".slider__dots", slider);
+    let index = 0, timer;
+    slides.forEach((_, i) => {
+      const d = document.createElement("button");
+      d.setAttribute("aria-label", "Go to testimonial " + (i + 1));
+      d.addEventListener("click", () => go(i));
+      dotsWrap.appendChild(d);
+    });
+    const dots = $$("button", dotsWrap);
+    const go = (i) => {
+      index = (i + slides.length) % slides.length;
+      track.style.transform = `translateX(-${index * 100}%)`;
+      dots.forEach((d, n) => d.classList.toggle("active", n === index));
+      restart();
+    };
+    const restart = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => go(index + 1), 6000); };
+    $$(".slider__btn", slider).forEach((b) => b.addEventListener("click", () => go(index + +b.dataset.dir)));
+    slider.addEventListener("mouseenter", () => clearInterval(timer));
+    slider.addEventListener("mouseleave", restart);
+    go(0);
+  }
 
   /* ---------- Contact form → email (via FormSubmit.co) ---------- */
   // Messages are forwarded to this inbox. After FormSubmit sends its one-time
@@ -152,78 +154,80 @@
   const CONTACT_EMAIL = "business.jyotiinfotech@gmail.com";
   const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + CONTACT_EMAIL;
   const form = $("#contactForm");
-  const status = $("#formStatus");
-  const setErr = (input, msg) => {
-    const field = input.closest(".field");
-    field.classList.toggle("invalid", !!msg);
-    $(".error", field).textContent = msg || "";
-  };
-  const validators = {
-    name: (v) => (v.trim().length < 2 ? "Please enter your name." : ""),
-    email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? "" : "Please enter a valid email."),
-    phone: (v) => (!v.trim() || /^[+\d][\d\s-]{6,}$/.test(v.trim()) ? "" : "Please enter a valid phone number."),
-    message: (v) => (v.trim().length < 10 ? "Tell us a little more (10+ characters)." : ""),
-  };
-  Object.keys(validators).forEach((k) => {
-    const input = form.elements[k];
-    input.addEventListener("blur", () => setErr(input, validators[k](input.value)));
-    input.addEventListener("input", () => input.closest(".field").classList.contains("invalid") && setErr(input, validators[k](input.value)));
-  });
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    let ok = true;
-    Object.keys(validators).forEach((k) => {
-      const msg = validators[k](form.elements[k].value);
-      setErr(form.elements[k], msg);
-      if (msg) ok = false;
-    });
-    if (!ok) { status.className = "form__status"; status.textContent = ""; return; }
-
-    // Spam trap: real visitors never fill the hidden "_honey" field
-    if (form.elements._honey.value) return;
-
-    const btn = $("button[type=submit]", form);
-    btn.disabled = true;
-    btn.textContent = "Sending…";
-    status.className = "form__status";
-    status.textContent = "";
-
-    const data = Object.fromEntries(new FormData(form));
-    const payload = {
-      Name: data.name,
-      Email: data.email,
-      Phone: data.phone || "—",
-      Service: data.service,
-      Budget: data.budget,
-      Message: data.message,
-      _replyto: data.email,
-      _subject: `New enquiry from ${data.name} — Jyoti Infotech website`,
-      _template: "table",
-      _captcha: "false",
+  if (form) {
+    const status = $("#formStatus");
+    const setErr = (input, msg) => {
+      const field = input.closest(".field");
+      field.classList.toggle("invalid", !!msg);
+      $(".error", field).textContent = msg || "";
     };
-
-    fetch(FORM_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
-      .then(({ ok, json }) => {
-        if (!ok || String(json.success) !== "true") throw new Error(json.message || "Send failed");
-        status.className = "form__status ok";
-        status.textContent = "Thanks! We've received your message and will reply within one business day.";
-        form.reset();
-      })
-      .catch(() => {
-        status.className = "form__status err";
-        status.innerHTML = 'Sorry, your message could not be sent. Please email us at <a href="mailto:' +
-          CONTACT_EMAIL + '">' + CONTACT_EMAIL + "</a>.";
-      })
-      .finally(() => {
-        btn.disabled = false;
-        btn.textContent = "Send Message";
+    const validators = {
+      name: (v) => (v.trim().length < 2 ? "Please enter your name." : ""),
+      email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? "" : "Please enter a valid email."),
+      phone: (v) => (!v.trim() || /^[+\d][\d\s-]{6,}$/.test(v.trim()) ? "" : "Please enter a valid phone number."),
+      message: (v) => (v.trim().length < 10 ? "Tell us a little more (10+ characters)." : ""),
+    };
+    Object.keys(validators).forEach((k) => {
+      const input = form.elements[k];
+      input.addEventListener("blur", () => setErr(input, validators[k](input.value)));
+      input.addEventListener("input", () => input.closest(".field").classList.contains("invalid") && setErr(input, validators[k](input.value)));
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      let ok = true;
+      Object.keys(validators).forEach((k) => {
+        const msg = validators[k](form.elements[k].value);
+        setErr(form.elements[k], msg);
+        if (msg) ok = false;
       });
-  });
+      if (!ok) { status.className = "form__status"; status.textContent = ""; return; }
+
+      // Spam trap: real visitors never fill the hidden "_honey" field
+      if (form.elements._honey.value) return;
+
+      const btn = $("button[type=submit]", form);
+      btn.disabled = true;
+      btn.textContent = "Sending…";
+      status.className = "form__status";
+      status.textContent = "";
+
+      const data = Object.fromEntries(new FormData(form));
+      const payload = {
+        Name: data.name,
+        Email: data.email,
+        Phone: data.phone || "—",
+        Service: data.service,
+        Budget: data.budget,
+        Message: data.message,
+        _replyto: data.email,
+        _subject: `New enquiry from ${data.name} — Jyoti Infotech website`,
+        _template: "table",
+        _captcha: "false",
+      };
+
+      fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      })
+        .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+        .then(({ ok, json }) => {
+          if (!ok || String(json.success) !== "true") throw new Error(json.message || "Send failed");
+          status.className = "form__status ok";
+          status.textContent = "Thanks! We've received your message and will reply within one business day.";
+          form.reset();
+        })
+        .catch(() => {
+          status.className = "form__status err";
+          status.innerHTML = 'Sorry, your message could not be sent. Please email us at <a href="mailto:' +
+            CONTACT_EMAIL + '">' + CONTACT_EMAIL + "</a>.";
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Send Message";
+        });
+    });
+  }
 
   /* ---------- Newsletter ---------- */
   $("#newsletter").addEventListener("submit", (e) => {
