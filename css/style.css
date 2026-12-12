@@ -109,6 +109,23 @@ button { font: inherit; cursor: pointer; }
 .logo__text b { color: var(--accent); font-weight: 700; }
 .logo--light .logo__text { color: var(--accent); }
 
+/* Logo: a band of lighter and deeper reds sweeps across "Jyoti Infotech" */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .logo__text {
+    background: linear-gradient(100deg, #f82249 0%, #f82249 35%, #ff7a90 45%, #ffd0d8 50%, #ff7a90 55%, #c8102e 65%, #f82249 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: logo-shine 4.5s ease-in-out infinite;
+  }
+  .logo__text b, .logo--light .logo__text { color: transparent; }
+}
+@keyframes logo-shine {
+  0%   { background-position: 100% 0; }
+  60%, 100% { background-position: 0% 0; }
+}
+
 .nav { display: flex; align-items: center; gap: 1.4rem; }
 .nav__list { display: flex; gap: .2rem; }
 .nav__link {
